@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Student Performance Prediction</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0b0e1a;
+            --surface: #111527;
+            --surface-2: #181d33;
+            --border: rgba(255,255,255,0.07);
+            --accent: #4f6ef7;
+            --accent-glow: rgba(79,110,247,0.35);
+            --accent-2: #e05fff;
+            --text-primary: #eef0ff;
+            --text-secondary: #7b82aa;
+            --success: #22d3a5;
+            --fail: #f75e5e;
+            --input-bg: #0e1224;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+
+        /* ── Atmospheric background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 50% at 15% 20%, rgba(79,110,247,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 45% at 85% 75%, rgba(224,95,255,0.09) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 500px;
+            animation: fadeUp 0.7s cubic-bezier(.22,.68,0,1.2) both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(28px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Badge ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(79,110,247,0.12);
+            border: 1px solid rgba(79,110,247,0.3);
+            color: #8fa6ff;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 99px;
+            margin-bottom: 18px;
+        }
+
+        .badge span {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ── Heading ── */
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: clamp(26px, 5vw, 36px);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+        }
+
+        h1 em {
+            font-style: normal;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 32px;
+            font-weight: 300;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.03) inset,
+                0 24px 60px rgba(0,0,0,0.5),
+                0 0 80px rgba(79,110,247,0.05);
+        }
+
+        /* ── Step divider ── */
+        .step-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .step-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ── Field grid ── */
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .field.full { grid-column: 1 / -1; }
+
+        label {
+            font-size: 11.5px;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-wrap .icon {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 15px;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        input, select {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            padding: 11px 13px 11px 36px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237b82aa' d='M6 8 0 0h12z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        input::placeholder { color: #3a3f5c; }
+        select option { background: #181d33; }
+
+        /* ── Predict button ── */
+        .btn-predict {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent) 0%, #6c47ff 100%);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 6px 24px rgba(79,110,247,0.4);
+        }
+
+        .btn-predict::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.12) 0%, transparent 100%);
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 32px rgba(79,110,247,0.55);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        /* ── Output ── */
+        #output {
+            margin-top: 20px;
+        }
+
+        .result-box {
+            border-radius: 14px;
+            padding: 20px 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            animation: resultIn 0.4s cubic-bezier(.22,.68,0,1.2) both;
+        }
+
+        @keyframes resultIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        .result-pass {
+            background: rgba(34,211,165,0.1);
+            border: 1px solid rgba(34,211,165,0.3);
+        }
+
+        .result-fail {
+            background: rgba(247,94,94,0.1);
+            border: 1px solid rgba(247,94,94,0.3);
+        }
+
+        .result-icon {
+            font-size: 32px;
+            flex-shrink: 0;
+        }
+
+        .result-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .result-pass .result-label { color: var(--success); }
+        .result-fail .result-label { color: var(--fail); }
+
+        .result-sub {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ── Footer ── */
+        .footer-note {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 12px;
+            color: #3a3f5c;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+    <div class="badge">
+        <span></span>
+        
+    </div>
+
+    <h1>Student Performance Prediction</h1>
+    <!-- <p class="subtitle">Enter study habits and grade history to predict whether a student is likely to pass or fail their final exam.</p> -->
+
+    <div class="card">
+
+        <div class="step-label">Input Details</div>
+
+        <div class="fields">
+
+            <!-- Study Time -->
+            <div class="field full">
+                <label>Study Time</label>
+                <div class="input-wrap">
+                    <span class="icon">📚</span>
+                    <select id="studytime">
+                        <option value="">Select study time</option>
+                        <option value="1">Less than 2 hours</option>
+                        <option value="2">2 to 5 hours</option>
+                        <option value="3">5 to 10 hours</option>
+                        <option value="4">More than 10 hours</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Absences -->
+            <div class="field">
+                <label>Absences</label>
+                <div class="input-wrap">
+                    <span class="icon">🗓</span>
+                    <input type="number" id="absences" placeholder="e.g. 6" min="0">
+                </div>
+            </div>
+
+            <!-- G1 -->
+            <div class="field">
+                <label>G1 Marks</label>
+                <div class="input-wrap">
+                    <span class="icon">📝</span>
+                    <input type="number" id="g1" placeholder="e.g. 10" min="0" max="20">
+                </div>
+            </div>
+
+            <!-- G2 -->
+            <div class="field full">
+                <label>G2 Marks</label>
+                <div class="input-wrap">
+                    <span class="icon">📊</span>
+                    <input type="number" id="g2" placeholder="e.g. 12" min="0" max="20">
+                </div>
+            </div>
+
+        </div>
+
+        <button class="btn-predict" onclick="predictResult()">
+            Predict Result →
+        </button>
+
+        <div id="output"></div>
+
+    </div>
+
+    <!-- <p class="footer-note">Predictions are based on a trained ML model and are indicative only.</p> -->
+     <p class="footer-note" style="color: #a78bfa; font-size: 13px; text-align: center; margin-top: 20px;">
+    Predictions are based on a trained ML model and are indicative only.
+</p>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<!-- Demo output renderer (remove if your script.js handles this) -->
+<script>
+    // Override or supplement your existing predictResult() if needed.
+    // This demo shows how results should be displayed.
+    function showResult(passed) {
+        const output = document.getElementById('output');
+        output.innerHTML = passed
+            ? `<div class="result-box result-pass">
+                    <div class="result-icon">🎉</div>
+                    <div>
+                        <div class="result-label">Likely to Pass</div>
+                        <div class="result-sub">The student shows a strong likelihood of passing based on the inputs.</div>
+                    </div>
+               </div>`
+            : `<div class="result-box result-fail">
+                    <div class="result-icon">⚠️</div>
+                    <div>
+                        <div class="result-label">At Risk of Failing</div>
+                        <div class="result-sub">The student may need additional support based on the current data.</div>
+                    </div>
+               </div>`;
+    }
+</script>
+
+</body>
+</html>
